@@ -28,26 +28,26 @@ struct AuroraBackground: View {
     var body: some View {
         ZStack {
             LinearGradient(
-                colors: colours + [Color.ttInk],
+                colors: [Color.ttInk, colours.last ?? Color.ttViolet, Color.ttInk],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
             Circle()
-                .fill(colours.first?.opacity(0.55) ?? Color.ttViolet.opacity(0.55))
+                .fill(colours.first?.opacity(0.28) ?? Color.ttViolet.opacity(0.55))
                 .frame(width: 340, height: 340)
                 .blur(radius: 90)
                 .offset(x: -140, y: -260)
             Circle()
-                .fill(Color.ttMagenta.opacity(0.40))
+                .fill(Color.ttMagenta.opacity(0.22))
                 .frame(width: 300, height: 300)
                 .blur(radius: 100)
                 .offset(x: 160, y: -60)
             Circle()
-                .fill(Color.ttAmber.opacity(0.32))
+                .fill(Color.ttAmber.opacity(0.16))
                 .frame(width: 280, height: 280)
                 .blur(radius: 110)
                 .offset(x: -120, y: 300)
-            Color.white.opacity(0.06)
+            Color.black.opacity(0.28)
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
@@ -60,7 +60,7 @@ struct GlassCard: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .background(Color(hex: 0x1E1845).opacity(0.92), in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .strokeBorder(
@@ -157,9 +157,9 @@ enum TaskList: String, Codable, CaseIterable, Identifiable {
     /// Signature gradient per horizon, shared by header, backdrop and accents.
     var gradient: [Color] {
         switch self {
-        case .today: return [Color.ttAmber, Color.ttCoral, Color.ttMagenta]
+        case .today: return [Color(hex: 0xB45309), Color(hex: 0xE11D48), Color.ttMagenta]
         case .upcoming: return [Color.ttSky, Color.ttViolet, Color.ttMagenta]
-        case .anytime: return [Color.ttTeal, Color.ttSky, Color.ttViolet]
+        case .anytime: return [Color(hex: 0x0F766E), Color(hex: 0x0284C7), Color.ttViolet]
         case .someday: return [Color.ttViolet, Color.ttMagenta, Color.ttCoral]
         }
     }
@@ -200,8 +200,8 @@ enum Priority: String, Codable, CaseIterable, Identifiable {
     var gradient: [Color] {
         switch self {
         case .high: return [Color.ttCoral, Color.ttMagenta]
-        case .medium: return [Color.ttAmber, Color.ttCoral]
-        case .low: return [Color.ttTeal, Color.ttSky]
+        case .medium: return [Color(hex: 0xB45309), Color(hex: 0xE11D48)]
+        case .low: return [Color(hex: 0x0F766E), Color(hex: 0x0284C7)]
         }
     }
 }
@@ -500,7 +500,7 @@ struct TaskListView: View {
                         .foregroundStyle(.white)
                     Text(list.subtitle)
                         .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(.white)
                         .lineLimit(2)
                 }
 
@@ -514,8 +514,8 @@ struct TaskListView: View {
                 countPill(icon: "checkmark.circle.fill", text: "\(doneCount) done")
                 Spacer()
                 Text(progressLabel)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.9))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white)
             }
 
             progressBar
@@ -546,7 +546,7 @@ struct TaskListView: View {
                 )
                 .rotationEffect(.degrees(-90))
             Text("\(Int((progress * 100).rounded()))%")
-                .font(.caption.weight(.bold))
+                .font(.footnote.weight(.bold))
                 .foregroundStyle(.white)
                 .monospacedDigit()
         }
@@ -573,7 +573,7 @@ struct TaskListView: View {
 
     private func countPill(icon: String, text: String) -> some View {
         Label(text, systemImage: icon)
-            .font(.caption.weight(.semibold))
+            .font(.footnote.weight(.semibold))
             .foregroundStyle(.white)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
@@ -584,9 +584,9 @@ struct TaskListView: View {
     private var activeFilterBar: some View {
         HStack(spacing: 8) {
             Image(systemName: "line.3.horizontal.decrease.circle.fill")
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(.white)
             Text(filterSummary)
-                .font(.caption.weight(.semibold))
+                .font(.footnote.weight(.semibold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
             Spacer()
@@ -594,7 +594,7 @@ struct TaskListView: View {
                 selectedProject = "All Projects"
                 selectedTag = "All Tags"
             }
-            .font(.caption.weight(.bold))
+            .font(.footnote.weight(.bold))
             .foregroundStyle(.white)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
@@ -686,7 +686,7 @@ struct TaskListView: View {
                     .foregroundStyle(.white)
                 Text(emptyMessage)
                     .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
             }
 
@@ -757,7 +757,7 @@ struct TaskRow: View {
                                                  startPoint: .topLeading, endPoint: .bottomTrailing))
                             .frame(width: 30, height: 30)
                         Image(systemName: "checkmark")
-                            .font(.caption.weight(.bold))
+                            .font(.footnote.weight(.bold))
                             .foregroundStyle(.white)
                     }
                 }
@@ -769,14 +769,14 @@ struct TaskRow: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(task.title)
                     .font(.body.weight(.semibold))
-                    .strikethrough(task.isCompleted, color: .secondary)
-                    .foregroundStyle(task.isCompleted ? Color.secondary : Color.ttInk)
+                    .strikethrough(task.isCompleted, color: Color.ttInk.opacity(0.7))
+                    .foregroundStyle(task.isCompleted ? Color.ttInk.opacity(0.78) : Color.ttInk)
                     .fixedSize(horizontal: false, vertical: true)
 
                 if !task.notes.isEmpty {
                     Text(task.notes)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.ttInk.opacity(0.80))
                         .lineLimit(2)
                 }
 
@@ -794,14 +794,14 @@ struct TaskRow: View {
                         chip("#\(tag)", icon: "tag.fill", colour: Color.ttTeal)
                     }
                 }
-                .opacity(task.isCompleted ? 0.55 : 1)
+                .opacity(task.isCompleted ? 0.92 : 1)
             }
 
             Spacer(minLength: 0)
 
             Image(systemName: "chevron.right")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(Color.ttInk.opacity(0.30))
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(Color.ttInk.opacity(0.65))
                 .padding(.top, 7)
                 .accessibilityHidden(true)
         }
@@ -810,7 +810,7 @@ struct TaskRow: View {
         .padding(.vertical, 15)
         .background(
             RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(task.isCompleted ? Color.white.opacity(0.72) : Color.white.opacity(0.94))
+                .fill(task.isCompleted ? Color.white.opacity(0.94) : Color.white.opacity(0.98))
         )
         .overlay(alignment: .leading) {
             // Priority accent bar hugging the card's leading edge.
@@ -828,17 +828,17 @@ struct TaskRow: View {
                 .strokeBorder(.white.opacity(0.65), lineWidth: 1)
         )
         .shadow(color: Color.ttInk.opacity(0.20), radius: 14, x: 0, y: 8)
-        .opacity(task.isCompleted ? 0.88 : 1)
+        .opacity(1)
     }
 
     private func chip(_ text: String, icon: String, colour: Color) -> some View {
         Label(text, systemImage: icon)
-            .font(.caption2.weight(.bold))
-            .foregroundStyle(colour)
-            .padding(.horizontal, 8)
+            .font(.footnote.weight(.bold))
+            .foregroundStyle(Color.ttInk)
+            .padding(.horizontal, 9)
             .padding(.vertical, 4)
-            .background(colour.opacity(0.16), in: Capsule())
-            .overlay(Capsule().strokeBorder(colour.opacity(0.30), lineWidth: 1))
+            .background(colour.opacity(0.34), in: Capsule())
+            .overlay(Capsule().strokeBorder(colour.opacity(0.65), lineWidth: 1))
     }
 }
 
@@ -940,7 +940,7 @@ struct TaskEditor: View {
                         .disabled(trimmedTitle.isEmpty)
                         .listRowBackground(
                             LinearGradient(colors: trimmedTitle.isEmpty
-                                                ? [Color.gray.opacity(0.45), Color.gray.opacity(0.45)]
+                                                ? [Color(hex: 0x64748B), Color(hex: 0x475569)]
                                                 : list.gradient,
                                            startPoint: .leading, endPoint: .trailing)
                         )
@@ -959,7 +959,7 @@ struct TaskEditor: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
                         .fontWeight(.bold)
-                        .foregroundStyle(trimmedTitle.isEmpty ? Color.secondary : Color.ttMagenta)
+                        .foregroundStyle(trimmedTitle.isEmpty ? Color.ttInk.opacity(0.55) : Color(hex: 0xA21CAF))
                         .disabled(trimmedTitle.isEmpty)
                 }
             }
@@ -993,7 +993,7 @@ struct TaskEditor: View {
                     .foregroundStyle(.white)
                 Text(list.subtitle)
                     .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(.white)
             }
             Spacer(minLength: 0)
         }
@@ -1003,11 +1003,12 @@ struct TaskEditor: View {
 
     private func sectionHeader(_ title: String, icon: String, colour: Color) -> some View {
         Label(title, systemImage: icon)
-            .font(.caption.weight(.bold))
+            .font(.footnote.weight(.bold))
             .foregroundStyle(.white)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(colour.opacity(0.85), in: Capsule())
+            .background(Color.ttInk.opacity(0.92), in: Capsule())
+            .overlay(Capsule().strokeBorder(colour, lineWidth: 1.5))
             .textCase(nil)
     }
 
@@ -1016,7 +1017,7 @@ struct TaskEditor: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Priority")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.ttInk.opacity(0.80))
             HStack(spacing: 8) {
                 ForEach(Priority.allCases) { option in
                     let selected = priority == option
@@ -1027,7 +1028,7 @@ struct TaskEditor: View {
                     } label: {
                         Label(option.rawValue, systemImage: "flag.fill")
                             .font(.subheadline.weight(.bold))
-                            .foregroundStyle(selected ? .white : option.tint)
+                            .foregroundStyle(selected ? .white : Color.ttInk)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
                             .background(
@@ -1035,7 +1036,7 @@ struct TaskEditor: View {
                                     ? AnyShapeStyle(LinearGradient(colors: option.gradient,
                                                                    startPoint: .leading,
                                                                    endPoint: .trailing))
-                                    : AnyShapeStyle(option.tint.opacity(0.14)),
+                                    : AnyShapeStyle(option.tint.opacity(0.32)),
                                 in: Capsule()
                             )
                             .overlay(

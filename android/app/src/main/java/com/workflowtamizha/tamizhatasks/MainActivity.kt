@@ -51,18 +51,18 @@ class MainActivity : Activity() {
         cornerRadius = dp(radiusDp).toFloat()
     }
 
-    private fun glass(radiusDp: Int, alpha: Int = 42): GradientDrawable =
+    private fun glass(radiusDp: Int, alpha: Int = 225): GradientDrawable =
         GradientDrawable().apply {
-            setColor(Color.argb(alpha, 255, 255, 255))
+            setColor(Color.argb(alpha, 30, 24, 69))
             cornerRadius = dp(radiusDp).toFloat()
-            setStroke(dp(1), Color.argb(110, 255, 255, 255))
+            setStroke(dp(1), Color.argb(242, 255, 255, 255))
         }
 
     private fun card(radiusDp: Int, alpha: Int = 242): GradientDrawable =
         GradientDrawable().apply {
-            setColor(Color.argb(alpha, 255, 255, 255))
+            setColor(Color.argb(alpha, 30, 24, 69))
             cornerRadius = dp(radiusDp).toFloat()
-            setStroke(dp(1), Color.argb(170, 255, 255, 255))
+            setStroke(dp(1), Color.argb(242, 255, 255, 255))
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -115,7 +115,7 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
             background = gradient(
-                intArrayOf(Color.rgb(255, 170, 46), Color.rgb(255, 107, 107), Color.rgb(217, 70, 239)),
+                intArrayOf(Color.rgb(180, 83, 9), Color.rgb(225, 29, 72), Color.rgb(192, 38, 211)),
                 16,
                 GradientDrawable.Orientation.TL_BR
             )
@@ -153,7 +153,7 @@ class MainActivity : Activity() {
             }
             val fill = ClipDrawable(
                 gradient(
-                    intArrayOf(Color.rgb(20, 184, 166), Color.rgb(56, 189, 248), Color.rgb(217, 70, 239)),
+                    intArrayOf(Color.rgb(15, 118, 110), Color.rgb(2, 132, 199), Color.rgb(192, 38, 211)),
                     6
                 ),
                 Gravity.LEFT,
@@ -190,7 +190,7 @@ class MainActivity : Activity() {
             hint = "What needs doing?"
             textSize = 17f
             setTextColor(ink)
-            setHintTextColor(Color.rgb(130, 125, 165))
+            setHintTextColor(Color.rgb(84, 76, 128))
             background = GradientDrawable().apply {
                 setColor(Color.argb(245, 255, 255, 255))
                 cornerRadius = dp(18).toFloat()
@@ -228,7 +228,7 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             isAllCaps = false
             background = gradient(
-                intArrayOf(Color.rgb(255, 170, 46), Color.rgb(255, 107, 107), Color.rgb(217, 70, 239)),
+                intArrayOf(Color.rgb(180, 83, 9), Color.rgb(225, 29, 72), Color.rgb(192, 38, 211)),
                 20
             )
             elevation = dp(6).toFloat()
@@ -337,7 +337,7 @@ class MainActivity : Activity() {
             text = title
             textSize = 17f
             typeface = if (done) Typeface.DEFAULT else Typeface.DEFAULT_BOLD
-            setTextColor(if (done) Color.rgb(130, 125, 165) else ink)
+            setTextColor(if (done) Color.rgb(84, 76, 128) else ink)
             if (done) paintFlags = paintFlags or Paint.STRIKE_THRU_TEXT_FLAG
             setPadding(dp(4), 0, dp(8), 0)
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
@@ -346,7 +346,7 @@ class MainActivity : Activity() {
         row.addView(Button(this).apply {
             text = "🗑"
             textSize = 15f
-            setTextColor(Color.rgb(255, 107, 107))
+            setTextColor(Color.rgb(190, 18, 60))
             background = GradientDrawable().apply {
                 setColor(Color.argb(36, 255, 107, 107))
                 cornerRadius = dp(14).toFloat()
