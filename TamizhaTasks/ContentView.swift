@@ -1,5 +1,128 @@
 import SwiftUI
 
+// MARK: - Design tokens (original Tamizha Tasks visual identity)
+
+extension Color {
+    init(hex: UInt) {
+        self.init(
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255
+        )
+    }
+
+    static let ttInk = Color(hex: 0x241B4D)
+    static let ttViolet = Color(hex: 0x6C4CF1)
+    static let ttMagenta = Color(hex: 0xD946EF)
+    static let ttCoral = Color(hex: 0xFF6B6B)
+    static let ttAmber = Color(hex: 0xFFAA2E)
+    static let ttTeal = Color(hex: 0x14B8A6)
+    static let ttSky = Color(hex: 0x38BDF8)
+}
+
+/// Layered, colourful backdrop: deep gradient wash plus soft glowing orbs.
+/// Purely decorative and hidden from accessibility.
+struct AuroraBackground: View {
+    let colours: [Color]
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: colours + [Color.ttInk],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            Circle()
+                .fill(colours.first?.opacity(0.55) ?? Color.ttViolet.opacity(0.55))
+                .frame(width: 340, height: 340)
+                .blur(radius: 90)
+                .offset(x: -140, y: -260)
+            Circle()
+                .fill(Color.ttMagenta.opacity(0.40))
+                .frame(width: 300, height: 300)
+                .blur(radius: 100)
+                .offset(x: 160, y: -60)
+            Circle()
+                .fill(Color.ttAmber.opacity(0.32))
+                .frame(width: 280, height: 280)
+                .blur(radius: 110)
+                .offset(x: -120, y: 300)
+            Color.white.opacity(0.06)
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+/// Frosted-glass card surface with a bright rim light and soft shadow.
+struct GlassCard: ViewModifier {
+    var cornerRadius: CGFloat = 22
+
+    func body(content: Content) -> some View {
+        content
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [.white.opacity(0.65), .white.opacity(0.12), .white.opacity(0.35)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 1
+                    )
+            )
+            .shadow(color: Color.ttInk.opacity(0.28), radius: 18, x: 0, y: 10)
+    }
+}
+
+extension View {
+    func glassCard(cornerRadius: CGFloat = 22) -> some View {
+        modifier(GlassCard(cornerRadius: cornerRadius))
+    }
+}
+
+/// Simple wrapping layout so metadata chips flow onto the next line
+/// instead of squeezing or truncating on narrow screens.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > maxWidth {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+        return CGSize(width: maxWidth == .infinity ? x : maxWidth, height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        var y = bounds.minY
+        var rowHeight: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > bounds.minX, x + size.width > bounds.maxX {
+                x = bounds.minX
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            subview.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+    }
+}
+
 // MARK: - Models
 
 /// The four planning horizons used throughout Tamizha Tasks.
@@ -24,10 +147,20 @@ enum TaskList: String, Codable, CaseIterable, Identifiable {
 
     var tint: Color {
         switch self {
-        case .today: return .orange
-        case .upcoming: return .indigo
-        case .anytime: return .teal
-        case .someday: return .purple
+        case .today: return Color.ttAmber
+        case .upcoming: return Color.ttViolet
+        case .anytime: return Color.ttTeal
+        case .someday: return Color.ttMagenta
+        }
+    }
+
+    /// Signature gradient per horizon, shared by header, backdrop and accents.
+    var gradient: [Color] {
+        switch self {
+        case .today: return [Color.ttAmber, Color.ttCoral, Color.ttMagenta]
+        case .upcoming: return [Color.ttSky, Color.ttViolet, Color.ttMagenta]
+        case .anytime: return [Color.ttTeal, Color.ttSky, Color.ttViolet]
+        case .someday: return [Color.ttViolet, Color.ttMagenta, Color.ttCoral]
         }
     }
 
@@ -58,9 +191,17 @@ enum Priority: String, Codable, CaseIterable, Identifiable {
 
     var tint: Color {
         switch self {
-        case .high: return .red
-        case .medium: return .orange
-        case .low: return .green
+        case .high: return Color.ttCoral
+        case .medium: return Color.ttAmber
+        case .low: return Color.ttTeal
+        }
+    }
+
+    var gradient: [Color] {
+        switch self {
+        case .high: return [Color.ttCoral, Color.ttMagenta]
+        case .medium: return [Color.ttAmber, Color.ttCoral]
+        case .low: return [Color.ttTeal, Color.ttSky]
         }
     }
 }
@@ -156,7 +297,9 @@ struct ContentView: View {
                 .tag(list)
             }
         }
-        .tint(.purple)
+        .tint(Color.ttMagenta)
+        .toolbarBackground(.ultraThinMaterial, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
     }
 }
 
@@ -207,6 +350,16 @@ struct TaskListView: View {
         store.tasks.filter { belongs($0) && $0.isCompleted }.count
     }
 
+    private var progress: Double {
+        let total = openCount + doneCount
+        guard total > 0 else { return 0 }
+        return Double(doneCount) / Double(total)
+    }
+
+    private var hasActiveFilter: Bool {
+        selectedProject != "All Projects" || selectedTag != "All Tags"
+    }
+
     private func belongs(_ task: TaskItem) -> Bool {
         let calendar = Calendar.current
         let startOfToday = calendar.startOfDay(for: Date())
@@ -238,61 +391,25 @@ struct TaskListView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            if filteredTasks.isEmpty {
-                ContentUnavailableView(
-                    "Nothing here yet",
-                    systemImage: list.icon,
-                    description: Text("Tap + to add a task to \(list.rawValue).")
-                )
-                .frame(maxHeight: .infinity)
-            } else {
-                List {
-                    ForEach(filteredTasks) { task in
-                        TaskRow(task: task) {
-                            withAnimation { store.toggle(task) }
-                        }
-                        .contentShape(Rectangle())
-                        .onTapGesture { editingTask = task }
-                        .swipeActions(edge: .leading) {
-                            Button {
-                                withAnimation { store.toggle(task) }
-                            } label: {
-                                Label(task.isCompleted ? "Reopen" : "Complete",
-                                      systemImage: task.isCompleted ? "arrow.uturn.backward" : "checkmark")
-                            }
-                            .tint(.green)
-                        }
-                        .swipeActions(edge: .trailing) {
-                            Button(role: .destructive) {
-                                withAnimation { store.delete(task) }
-                            } label: {
-                                Label("Delete", systemImage: "trash")
-                            }
-                            Button {
-                                editingTask = task
-                            } label: {
-                                Label("Edit", systemImage: "pencil")
-                            }
-                            .tint(.purple)
-                        }
-                        .contextMenu {
-                            Button("Edit", systemImage: "pencil") { editingTask = task }
-                            Button(task.isCompleted ? "Reopen" : "Complete",
-                                   systemImage: "checkmark.circle") { store.toggle(task) }
-                            Button("Delete", systemImage: "trash", role: .destructive) {
-                                store.delete(task)
-                            }
-                        }
-                    }
+        ZStack {
+            AuroraBackground(colours: list.gradient)
+
+            VStack(spacing: 0) {
+                header
+                if hasActiveFilter {
+                    activeFilterBar
                 }
-                .listStyle(.insetGrouped)
-                .scrollContentBackground(.hidden)
+                if filteredTasks.isEmpty {
+                    emptyState
+                        .frame(maxHeight: .infinity)
+                } else {
+                    taskList
+                }
             }
         }
-        .background(LinearGradient(colors: [list.tint.opacity(0.20), Color.purple.opacity(0.16), Color.orange.opacity(0.14)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea())
         .navigationTitle(list.rawValue)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .searchable(text: $searchText, prompt: "Search tasks, projects, tags")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -309,120 +426,419 @@ struct TaskListView: View {
                             Button("#\(tag)") { selectedTag = tag }
                         }
                     }
-                    if selectedProject != "All Projects" || selectedTag != "All Tags" {
+                    if hasActiveFilter {
                         Button("Clear filters", systemImage: "xmark.circle") {
                             selectedProject = "All Projects"
                             selectedTag = "All Tags"
                         }
                     }
                 } label: {
-                    Label("Filter", systemImage: "line.3.horizontal.decrease.circle")
+                    Image(systemName: hasActiveFilter
+                          ? "line.3.horizontal.decrease.circle.fill"
+                          : "line.3.horizontal.decrease.circle")
+                        .font(.title3)
+                        .foregroundStyle(.white)
+                        .frame(width: 38, height: 38)
+                        .background(.white.opacity(0.20), in: Circle())
+                        .overlay(Circle().strokeBorder(.white.opacity(0.45), lineWidth: 1))
                 }
+                .accessibilityLabel("Filter tasks")
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     showingAdd = true
                 } label: {
-                    Label("Add task", systemImage: "plus.circle.fill")
+                    Image(systemName: "plus")
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 38, height: 38)
+                        .background(
+                            LinearGradient(colors: list.gradient,
+                                           startPoint: .topLeading, endPoint: .bottomTrailing),
+                            in: Circle()
+                        )
+                        .overlay(Circle().strokeBorder(.white.opacity(0.55), lineWidth: 1))
+                        .shadow(color: list.tint.opacity(0.55), radius: 8, x: 0, y: 4)
                 }
+                .accessibilityLabel("Add task")
             }
         }
         .sheet(isPresented: $showingAdd) {
             TaskEditor(initial: newTaskTemplate) { store.add($0) }
+                .presentationDragIndicator(.visible)
         }
         .sheet(item: $editingTask) { task in
             TaskEditor(initial: task) { store.update($0) }
+                .presentationDragIndicator(.visible)
         }
+        .sensoryFeedback(.success, trigger: doneCount)
     }
 
+    // MARK: Header
+
     private var header: some View {
-        HStack(spacing: 14) {
-            Image(systemName: list.icon)
-                .font(.title2)
-                .foregroundStyle(.white)
-                .frame(width: 48, height: 48)
-                .background(.white.opacity(0.22), in: RoundedRectangle(cornerRadius: 14))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(list.rawValue)
-                    .font(.title3.bold())
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 14) {
+                Image(systemName: list.icon)
+                    .font(.title2.weight(.semibold))
                     .foregroundStyle(.white)
-                Text(list.subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(width: 54, height: 54)
+                    .background(
+                        LinearGradient(colors: list.gradient,
+                                       startPoint: .topLeading, endPoint: .bottomTrailing),
+                        in: RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 17, style: .continuous)
+                            .strokeBorder(.white.opacity(0.55), lineWidth: 1)
+                    )
+                    .shadow(color: list.tint.opacity(0.60), radius: 12, x: 0, y: 6)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(list.rawValue)
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(.white)
+                    Text(list.subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.85))
+                        .lineLimit(2)
+                }
+
+                Spacer(minLength: 8)
+
+                progressRing
             }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 3) {
-                Text("\(openCount) open")
-                    .font(.headline)
-                    .foregroundStyle(.white)
-                Text("\(doneCount) done")
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.85))
+
+            HStack(spacing: 8) {
+                countPill(icon: "circle.dashed", text: "\(openCount) open")
+                countPill(icon: "checkmark.circle.fill", text: "\(doneCount) done")
+                Spacer()
+                Text(progressLabel)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.9))
+            }
+
+            progressBar
+        }
+        .padding(18)
+        .glassCard(cornerRadius: 26)
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
+        .padding(.bottom, 6)
+    }
+
+    private var progressLabel: String {
+        if openCount + doneCount == 0 { return "A fresh canvas" }
+        if openCount == 0 { return "All done — nice work" }
+        return "\(Int((progress * 100).rounded()))% complete"
+    }
+
+    private var progressRing: some View {
+        ZStack {
+            Circle()
+                .stroke(.white.opacity(0.25), lineWidth: 6)
+            Circle()
+                .trim(from: 0, to: max(progress, 0.001))
+                .stroke(
+                    LinearGradient(colors: list.gradient,
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    style: StrokeStyle(lineWidth: 6, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+            Text("\(Int((progress * 100).rounded()))%")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.white)
+                .monospacedDigit()
+        }
+        .frame(width: 56, height: 56)
+        .animation(.spring(response: 0.55, dampingFraction: 0.85), value: progress)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(Int((progress * 100).rounded())) percent complete")
+    }
+
+    private var progressBar: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.22))
+                Capsule()
+                    .fill(LinearGradient(colors: list.gradient,
+                                         startPoint: .leading, endPoint: .trailing))
+                    .frame(width: max(proxy.size.width * CGFloat(progress), progress > 0 ? 10 : 0))
             }
         }
-        .padding(16)
-        .background(
-            LinearGradient(colors: [list.tint, .purple, .pink],
-                           startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 20)
-        )
-        .padding(.horizontal)
-        .padding(.top, 8)
-        .padding(.bottom, 4)
+        .frame(height: 8)
+        .animation(.spring(response: 0.55, dampingFraction: 0.85), value: progress)
+        .accessibilityHidden(true)
+    }
+
+    private func countPill(icon: String, text: String) -> some View {
+        Label(text, systemImage: icon)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(.white.opacity(0.20), in: Capsule())
+            .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1))
+    }
+
+    private var activeFilterBar: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "line.3.horizontal.decrease.circle.fill")
+                .foregroundStyle(.white.opacity(0.9))
+            Text(filterSummary)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+            Spacer()
+            Button("Clear") {
+                selectedProject = "All Projects"
+                selectedTag = "All Tags"
+            }
+            .font(.caption.weight(.bold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(.white.opacity(0.22), in: Capsule())
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .glassCard(cornerRadius: 16)
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+    }
+
+    private var filterSummary: String {
+        var parts: [String] = []
+        if selectedProject != "All Projects" { parts.append(selectedProject) }
+        if selectedTag != "All Tags" { parts.append("#\(selectedTag)") }
+        return parts.joined(separator: "  •  ")
+    }
+
+    // MARK: Task list & empty state
+
+    private var taskList: some View {
+        List {
+            ForEach(filteredTasks) { task in
+                TaskRow(task: task) {
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+                        store.toggle(task)
+                    }
+                }
+                .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .onTapGesture { editingTask = task }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                .swipeActions(edge: .leading) {
+                    Button {
+                        withAnimation { store.toggle(task) }
+                    } label: {
+                        Label(task.isCompleted ? "Reopen" : "Complete",
+                              systemImage: task.isCompleted ? "arrow.uturn.backward" : "checkmark")
+                    }
+                    .tint(Color.ttTeal)
+                }
+                .swipeActions(edge: .trailing) {
+                    Button(role: .destructive) {
+                        withAnimation { store.delete(task) }
+                    } label: {
+                        Label("Delete", systemImage: "trash")
+                    }
+                    Button {
+                        editingTask = task
+                    } label: {
+                        Label("Edit", systemImage: "pencil")
+                    }
+                    .tint(Color.ttViolet)
+                }
+                .contextMenu {
+                    Button("Edit", systemImage: "pencil") { editingTask = task }
+                    Button(task.isCompleted ? "Reopen" : "Complete",
+                           systemImage: "checkmark.circle") { store.toggle(task) }
+                    Button("Delete", systemImage: "trash", role: .destructive) {
+                        store.delete(task)
+                    }
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .scrollIndicators(.hidden)
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 16) {
+            Image(systemName: list.icon)
+                .font(.system(size: 34, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 84, height: 84)
+                .background(
+                    LinearGradient(colors: list.gradient,
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: Circle()
+                )
+                .overlay(Circle().strokeBorder(.white.opacity(0.55), lineWidth: 1))
+                .shadow(color: list.tint.opacity(0.60), radius: 18, x: 0, y: 10)
+
+            VStack(spacing: 6) {
+                Text(searchText.isEmpty && !hasActiveFilter ? "Nothing here yet" : "No matching tasks")
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(.white)
+                Text(emptyMessage)
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.85))
+                    .multilineTextAlignment(.center)
+            }
+
+            Button {
+                showingAdd = true
+            } label: {
+                Label("Add a task", systemImage: "plus")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 12)
+                    .background(
+                        LinearGradient(colors: list.gradient,
+                                       startPoint: .leading, endPoint: .trailing),
+                        in: Capsule()
+                    )
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.55), lineWidth: 1))
+                    .shadow(color: list.tint.opacity(0.55), radius: 12, x: 0, y: 6)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity)
+        .glassCard(cornerRadius: 28)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 24)
+    }
+
+    private var emptyMessage: String {
+        if !searchText.isEmpty {
+            return "Try a different search, or add it as a new task in \(list.rawValue)."
+        }
+        if hasActiveFilter {
+            return "No tasks match the current filters in \(list.rawValue)."
+        }
+        return "Add your first task to \(list.rawValue) and start the momentum."
     }
 }
 
-// MARK: - Task row
+// MARK: - Task card row
 
 struct TaskRow: View {
     let task: TaskItem
     let onToggle: () -> Void
 
+    private var isOverdue: Bool {
+        guard let due = task.dueDate, !task.isCompleted else { return false }
+        return Calendar.current.startOfDay(for: due) < Calendar.current.startOfDay(for: Date())
+    }
+
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: 13) {
             Button(action: onToggle) {
-                Image(systemName: task.isCompleted ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(task.isCompleted ? .green : task.priority.tint)
+                ZStack {
+                    Circle()
+                        .strokeBorder(
+                            task.isCompleted
+                                ? AnyShapeStyle(Color.ttTeal)
+                                : AnyShapeStyle(LinearGradient(colors: task.priority.gradient,
+                                                               startPoint: .topLeading,
+                                                               endPoint: .bottomTrailing)),
+                            lineWidth: 2.5
+                        )
+                        .frame(width: 30, height: 30)
+                    if task.isCompleted {
+                        Circle()
+                            .fill(LinearGradient(colors: [Color.ttTeal, Color.ttSky],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .frame(width: 30, height: 30)
+                        Image(systemName: "checkmark")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.white)
+                    }
+                }
+                .contentShape(Circle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(task.isCompleted ? "Mark as not completed" : "Mark as completed")
 
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(task.title)
-                    .font(.body.weight(.medium))
-                    .strikethrough(task.isCompleted)
-                    .foregroundStyle(task.isCompleted ? .secondary : .primary)
+                    .font(.body.weight(.semibold))
+                    .strikethrough(task.isCompleted, color: .secondary)
+                    .foregroundStyle(task.isCompleted ? Color.secondary : Color.ttInk)
+                    .fixedSize(horizontal: false, vertical: true)
+
                 if !task.notes.isEmpty {
                     Text(task.notes)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
-                HStack(spacing: 6) {
+
+                FlowLayout(spacing: 6) {
                     chip(task.priority.rawValue, icon: "flag.fill", colour: task.priority.tint)
-                    chip(task.project, icon: "folder.fill", colour: .indigo)
+                    chip(task.project, icon: "folder.fill", colour: Color.ttViolet)
                     if let due = task.dueDate {
-                        chip(due.formatted(date: .abbreviated, time: .omitted),
-                             icon: "calendar", colour: .orange)
+                        chip(isOverdue
+                                ? "Overdue • \(due.formatted(date: .abbreviated, time: .omitted))"
+                                : due.formatted(date: .abbreviated, time: .omitted),
+                             icon: isOverdue ? "exclamationmark.circle.fill" : "calendar",
+                             colour: isOverdue ? Color.ttCoral : Color.ttAmber)
                     }
                     ForEach(task.tags, id: \.self) { tag in
-                        chip("#\(tag)", icon: "tag.fill", colour: .teal)
+                        chip("#\(tag)", icon: "tag.fill", colour: Color.ttTeal)
                     }
                 }
+                .opacity(task.isCompleted ? 0.55 : 1)
             }
+
             Spacer(minLength: 0)
+
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(Color.ttInk.opacity(0.30))
+                .padding(.top, 7)
+                .accessibilityHidden(true)
         }
-        .padding(.vertical, 4)
+        .padding(.leading, 18)
+        .padding(.trailing, 14)
+        .padding(.vertical, 15)
+        .background(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(task.isCompleted ? Color.white.opacity(0.72) : Color.white.opacity(0.94))
+        )
+        .overlay(alignment: .leading) {
+            // Priority accent bar hugging the card's leading edge.
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .fill(LinearGradient(colors: task.isCompleted
+                                        ? [Color.ttTeal, Color.ttSky]
+                                        : task.priority.gradient,
+                                     startPoint: .top, endPoint: .bottom))
+                .frame(width: 6)
+                .padding(.vertical, 14)
+                .padding(.leading, 6)
+        }
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(.white.opacity(0.65), lineWidth: 1)
+        )
+        .shadow(color: Color.ttInk.opacity(0.20), radius: 14, x: 0, y: 8)
+        .opacity(task.isCompleted ? 0.88 : 1)
     }
 
     private func chip(_ text: String, icon: String, colour: Color) -> some View {
         Label(text, systemImage: icon)
-            .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
-            .background(colour.opacity(0.22), in: Capsule())
+            .font(.caption2.weight(.bold))
             .foregroundStyle(colour)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(colour.opacity(0.16), in: Capsule())
+            .overlay(Capsule().strokeBorder(colour.opacity(0.30), lineWidth: 1))
     }
 }
 
@@ -441,6 +857,7 @@ struct TaskEditor: View {
     @State private var tagsText: String
     @State private var hasDueDate: Bool
     @State private var dueDate: Date
+    @FocusState private var titleFocused: Bool
 
     init(initial: TaskItem, onSave: @escaping (TaskItem) -> Void) {
         self.initial = initial
@@ -459,49 +876,184 @@ struct TaskEditor: View {
         title.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private var isNew: Bool { initial.title.isEmpty }
+
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Task") {
-                    TextField("What needs doing?", text: $title)
-                    TextField("Notes (optional)", text: $notes, axis: .vertical)
-                        .lineLimit(3...6)
-                }
-                Section("Organise") {
-                    Picker("List", selection: $list) {
-                        ForEach(TaskList.allCases) { option in
-                            Label(option.rawValue, systemImage: option.icon).tag(option)
+            ZStack {
+                AuroraBackground(colours: list.gradient)
+
+                Form {
+                    Section {
+                        editorHeader
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+                    }
+
+                    Section {
+                        TextField("What needs doing?", text: $title)
+                            .font(.body.weight(.semibold))
+                            .focused($titleFocused)
+                            .submitLabel(.done)
+                        TextField("Notes (optional)", text: $notes, axis: .vertical)
+                            .lineLimit(3...6)
+                    } header: {
+                        sectionHeader("Task", icon: "checkmark.circle.fill", colour: list.tint)
+                    }
+
+                    Section {
+                        Picker("List", selection: $list) {
+                            ForEach(TaskList.allCases) { option in
+                                Label(option.rawValue, systemImage: option.icon).tag(option)
+                            }
                         }
+                        priorityPicker
+                        TextField("Project", text: $project)
+                        TextField("Tags, separated by commas", text: $tagsText)
+                            .autocorrectionDisabled()
+                    } header: {
+                        sectionHeader("Organise", icon: "square.grid.2x2.fill", colour: Color.ttViolet)
                     }
-                    Picker("Priority", selection: $priority) {
-                        ForEach(Priority.allCases) { option in
-                            Text(option.rawValue).tag(option)
+
+                    Section {
+                        Toggle("Set a due date", isOn: $hasDueDate.animation())
+                            .tint(Color.ttMagenta)
+                        if hasDueDate {
+                            DatePicker("Due", selection: $dueDate, displayedComponents: .date)
+                                .tint(Color.ttMagenta)
                         }
+                    } header: {
+                        sectionHeader("Due date", icon: "calendar", colour: Color.ttAmber)
                     }
-                    .pickerStyle(.segmented)
-                    TextField("Project", text: $project)
-                    TextField("Tags, separated by commas", text: $tagsText)
-                        .autocorrectionDisabled()
-                }
-                Section("Due date") {
-                    Toggle("Set a due date", isOn: $hasDueDate.animation())
-                    if hasDueDate {
-                        DatePicker("Due", selection: $dueDate, displayedComponents: .date)
+
+                    Section {
+                        Button {
+                            save()
+                        } label: {
+                            Label(isNew ? "Add Task" : "Save Changes",
+                                  systemImage: isNew ? "plus.circle.fill" : "checkmark.circle.fill")
+                                .font(.headline)
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 6)
+                        }
+                        .disabled(trimmedTitle.isEmpty)
+                        .listRowBackground(
+                            LinearGradient(colors: trimmedTitle.isEmpty
+                                                ? [Color.gray.opacity(0.45), Color.gray.opacity(0.45)]
+                                                : list.gradient,
+                                           startPoint: .leading, endPoint: .trailing)
+                        )
                     }
                 }
+                .scrollContentBackground(.hidden)
             }
-            .navigationTitle(initial.title.isEmpty ? "New Task" : "Edit Task")
+            .navigationTitle(isNew ? "New Task" : "Edit Task")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .foregroundStyle(Color.ttInk)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }
+                        .fontWeight(.bold)
+                        .foregroundStyle(trimmedTitle.isEmpty ? Color.secondary : Color.ttMagenta)
                         .disabled(trimmedTitle.isEmpty)
                 }
             }
+            .onAppear {
+                if isNew { titleFocused = true }
+            }
+            .animation(.easeInOut(duration: 0.35), value: list)
         }
+    }
+
+    private var editorHeader: some View {
+        HStack(spacing: 14) {
+            Image(systemName: list.icon)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(width: 50, height: 50)
+                .background(
+                    LinearGradient(colors: list.gradient,
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(.white.opacity(0.55), lineWidth: 1)
+                )
+                .shadow(color: list.tint.opacity(0.55), radius: 10, x: 0, y: 5)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(isNew ? "New \(list.rawValue) task" : "Editing task")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                Text(list.subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.85))
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .glassCard(cornerRadius: 22)
+    }
+
+    private func sectionHeader(_ title: String, icon: String, colour: Color) -> some View {
+        Label(title, systemImage: icon)
+            .font(.caption.weight(.bold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(colour.opacity(0.85), in: Capsule())
+            .textCase(nil)
+    }
+
+    /// Colour-coded priority pills, replacing the plain segmented control.
+    private var priorityPicker: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Priority")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                ForEach(Priority.allCases) { option in
+                    let selected = priority == option
+                    Button {
+                        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                            priority = option
+                        }
+                    } label: {
+                        Label(option.rawValue, systemImage: "flag.fill")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(selected ? .white : option.tint)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(
+                                selected
+                                    ? AnyShapeStyle(LinearGradient(colors: option.gradient,
+                                                                   startPoint: .leading,
+                                                                   endPoint: .trailing))
+                                    : AnyShapeStyle(option.tint.opacity(0.14)),
+                                in: Capsule()
+                            )
+                            .overlay(
+                                Capsule().strokeBorder(
+                                    selected ? .white.opacity(0.55) : option.tint.opacity(0.35),
+                                    lineWidth: 1
+                                )
+                            )
+                            .shadow(color: selected ? option.tint.opacity(0.45) : .clear,
+                                    radius: 8, x: 0, y: 4)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(option.rawValue) priority")
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+        }
+        .padding(.vertical, 4)
     }
 
     private func save() {
