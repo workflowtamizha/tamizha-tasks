@@ -156,7 +156,7 @@ struct ContentView: View {
                 .tag(list)
             }
         }
-        .tint(.indigo)
+        .tint(.purple)
     }
 }
 
@@ -275,7 +275,7 @@ struct TaskListView: View {
                             } label: {
                                 Label("Edit", systemImage: "pencil")
                             }
-                            .tint(.indigo)
+                            .tint(.purple)
                         }
                         .contextMenu {
                             Button("Edit", systemImage: "pencil") { editingTask = task }
@@ -288,8 +288,10 @@ struct TaskListView: View {
                     }
                 }
                 .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden)
             }
         }
+        .background(LinearGradient(colors: [list.tint.opacity(0.20), Color.purple.opacity(0.16), Color.orange.opacity(0.14)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea())
         .navigationTitle(list.rawValue)
         .searchable(text: $searchText, prompt: "Search tasks, projects, tags")
         .toolbar {
@@ -360,7 +362,7 @@ struct TaskListView: View {
         }
         .padding(16)
         .background(
-            LinearGradient(colors: [list.tint, .indigo],
+            LinearGradient(colors: [list.tint, .purple, .pink],
                            startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle(cornerRadius: 20)
         )
@@ -419,7 +421,7 @@ struct TaskRow: View {
             .font(.caption2.weight(.semibold))
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
-            .background(colour.opacity(0.14), in: Capsule())
+            .background(colour.opacity(0.22), in: Capsule())
             .foregroundStyle(colour)
     }
 }
